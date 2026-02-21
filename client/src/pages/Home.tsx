@@ -1,17 +1,19 @@
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profile";
+import { useExamAnalysis } from "@/hooks/use-analysis";
 import { Header } from "@/components/Header";
 import { MobileNav } from "@/components/MobileNav";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Camera, BookOpen, Clock, ChevronRight, Trophy, Flame } from "lucide-react";
+import { Camera, BookOpen, Clock, ChevronRight, Trophy, Flame, Sparkles } from "lucide-react";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
 
 export default function Home() {
   const { user } = useAuth();
   const { data: profile, isLoading } = useProfile();
+  const { data: analysis } = useExamAnalysis();
 
   const container = {
     hidden: { opacity: 0 },
@@ -41,6 +43,27 @@ export default function Home() {
         animate="show"
         className="px-4 -mt-6 relative z-20 space-y-6"
       >
+        {/* AI Analysis Card */}
+        {analysis?.suggestion && (
+          <motion.div variants={item}>
+            <Card className="border-none shadow-lg shadow-primary/10 overflow-hidden bg-gradient-to-br from-primary/5 to-secondary/5 border-l-4 border-l-primary">
+              <CardContent className="p-5">
+                <div className="flex items-start gap-4">
+                  <div className="bg-primary/10 p-2.5 rounded-xl">
+                    <Sparkles className="w-5 h-5 text-primary animate-pulse" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-sm text-primary mb-1 uppercase tracking-wider">AI तैयारी विश्लेषक</h3>
+                    <p className="text-foreground text-sm font-medium leading-relaxed">
+                      {analysis.suggestion}
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
+
         {/* Quote Card */}
         <motion.div variants={item}>
           <Card className="border-none shadow-lg shadow-black/5 overflow-hidden">
