@@ -206,6 +206,51 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/exam/analysis", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const recentTests = await storage.getMockTests(userId);
+      
+      if (recentTests.length === 0) {
+        return res.json({ suggestion: "अभी तक कोई टेस्ट नहीं दिया गया है। अपनी तैयारी शुरू करने के लिए एक मॉक टेस्ट दें!" });
+      }
+
+      // Filter tests with mistakes
+      const testsWithMistakes = recentTests.filter(t => t.score < t.totalQuestions).slice(0, 5);
+      
+      if (testsWithMistakes.length === 0) {
+        return res.json({ suggestion: "शानदार! आपके हालिया टेस्ट में कोई गलती नहीं है। अगले अध्याय की ओर बढ़ें!" });
+      }
+
+      // Simple AI analysis using OpenAI
+      const mistakeSummary = await Promise.all(testsWithMistakes.map(async t => {
+        const chapter = await storage.getChapter(t.chapterId);
+        return `Chapter: ${chapter?.title}, Score: ${t.score}/${t.totalQuestions}, Mistakes: ${t.mistakes || 'Not specified'}`;
+      }));
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-5.2",
+        messages: [
+          {
+            role: "system",
+            content: "You are an AI Study Counselor for Hindi medium students. Based on the provided mock test history, suggest exactly one chapter the student should revise most urgently. Provide the reason in simple Hindi."
+          },
+          {
+            role: "user",
+            content: `Recent Mock Test Performance:\n${mistakeSummary.join("\n")}\n\nSuggest revision focus in Hindi.`
+          }
+        ],
+        response_format: { type: "json_object" }
+      });
+
+      const result = JSON.parse(response.choices[0].message.content || '{"suggestion": "विशेष अध्याय पर ध्यान दें।"}');
+      res.json(result);
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Failed to generate analysis" });
+    }
+  });
+
   // Seed data function to populate initial subjects and chapters
   async function seedDatabase() {
     const existingClass10 = await storage.getSubjectsByClass(10);

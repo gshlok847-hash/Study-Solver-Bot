@@ -49,6 +49,7 @@ export const mockTests = pgTable("mock_tests", {
   score: integer("score").notNull(),
   totalQuestions: integer("total_questions").notNull(),
   weakTopics: text("weak_topics"),
+  mistakes: text("mistakes"), // Detailed JSON of mistakes for AI analysis
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
